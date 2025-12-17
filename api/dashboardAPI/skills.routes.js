@@ -29,23 +29,23 @@ router.post('/', async (req, res) => {
         }
         res.json(data)
     } catch (error) {
-        throw error
+        res.sendStatus(500).json(error)
     }
 })
 
 // PATCH skill
 router.patch('/', async (req, res) => {
     console.log('PATCH skills data')
+    const skillData = req.body
     try {
-        const skillsData = req.body
-        const { data, error } = await req.supabase.from('skills').update(skillsData).eq('id', skillsData.id)
+        const { data, error } = await req.supabase.from('skills').update(skillData).eq('id', skillData.id)
         if (error) {
             console.log(error)
             throw new Error(error)
         }
         res.json(data)
     } catch (error) {
-        throw error
+        res.sendStatus(500).json(error)
     }
 })
 
@@ -53,7 +53,7 @@ router.patch('/', async (req, res) => {
 router.delete('/', async (req, res) => {
     console.log('DELETE skills data');
     try {
-        const id = res.body.id
+        const id = req.body.id;
         const { data, error } = await req.supabase.from('skills').delete().eq('id', id)
         if (error) {
             console.log(error)
@@ -61,7 +61,7 @@ router.delete('/', async (req, res) => {
         }
         res.json(data)
     } catch (error) {
-        throw error
+        res.sendStatus(500).json(error)
     }
 })
 

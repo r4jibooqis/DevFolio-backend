@@ -24,6 +24,10 @@ app.get('/', (req, res) => {
     res.send('server is running!');
 })
 
+// make "public" folder public
+const path = require("path");
+app.use(express.static(path.join(__dirname, "public")));
+
 // API Routes
 const apiRoutes = require('./api');
 app.use('/api', apiRoutes);  // All API routes will be prefixed with /api
