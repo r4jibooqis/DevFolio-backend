@@ -4,7 +4,7 @@ const router = express.Router();
 
 //import api routes
 const experienceRoutes = require('./dashboardAPI/experience.routes')
-const projectsRoutes = require('./dashboardAPI/porjects.routes')
+const projectsRoutes = require('./dashboardAPI/projects.routes')
 const skillsRoutes = require('./dashboardAPI/skills.routes')
 
 //All API routes
