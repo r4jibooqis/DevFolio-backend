@@ -6,11 +6,13 @@ const router = express.Router();
 const experienceRoutes = require('./dashboardAPI/experience.routes')
 const projectsRoutes = require('./dashboardAPI/projects.routes')
 const skillsRoutes = require('./dashboardAPI/skills.routes')
+const userInfoRoutes = require('./dashboardAPI/userInfo.routes')
 
 //All API routes
 router.use('/experience', experienceRoutes);
 router.use('/projects', projectsRoutes);
 router.use('/skills', skillsRoutes);
+router.use('/user-info', userInfoRoutes);
 
 //export router
 module.exports = router;

@@ -1,5 +1,6 @@
 const express = require('express')
 const router = express.Router();
+const fs = require("fs");
 
 // GET all projects data
 router.get('/', async (req, res) => {
@@ -87,7 +88,6 @@ router.patch('/', upload.single("image"), async (req, res) => {
 })
 
 // DELETE projects data
-const fs = require("fs");
 router.delete('/', async (req, res) => {
     console.log('DELETE projects data');
     try {
