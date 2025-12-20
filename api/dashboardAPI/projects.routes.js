@@ -20,18 +20,10 @@ router.get('/', async (req, res) => {
     }
 })
 
-// POST new projects data
-const multer = require('multer');
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, "public/images/projects");
-    },
-    filename: (req, file, cb) => {
-        const uniqueName = Date.now() + '-' + file.originalname;
-        cb(null, uniqueName);
-    }
-});
-const upload = multer({ storage })
+
+// import function for saving image file in public/images folder
+const uploadImage = require('../lib/UploadFile')
+const upload = uploadImage('projects')
 
 router.post('/', upload.single("image"), async (req, res) => {
     console.log('POST projects data')

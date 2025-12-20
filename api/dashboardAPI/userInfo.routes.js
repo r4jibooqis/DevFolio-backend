@@ -18,18 +18,9 @@ router.get('/', async (req, res) => {
     }
 })
 
-// multer for store image file
-const multer = require('multer');
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, "public/images/profile");
-    },
-    filename: (req, file, cb) => {
-        const uniqueName = Date.now() + '-' + file.originalname;
-        cb(null, uniqueName);
-    }
-});
-const upload = multer({ storage })
+// import function for saving image file in public/images folder
+const uploadImage = require('../lib/UploadFile')
+const upload = uploadImage('profile')
 
 // route for updating user info
 router.patch('/', upload.single("image"), async (req, res) => {
@@ -46,9 +37,6 @@ router.patch('/', upload.single("image"), async (req, res) => {
             twitter_url: userData.twitter_url,
             image_url: req.file?.filename || userData.image_url
         };
-        console.log(`image_url: ${userData.image_url}`)
-        console.log(`image_file: ${req.file}`)
-        console.log(`delete_image: ${userData.image_url}`)
 
         if (userData.delete_image !== '') {
             // remove image 
