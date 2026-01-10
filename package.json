@@ -1,10 +1,12 @@
 {
   "dependencies": {
+    "@google-cloud/local-auth": "^2.1.0",
     "@supabase/supabase-js": "^2.87.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
+    "googleapis": "^105.0.0",
     "multer": "^2.0.2"
   }
 }
