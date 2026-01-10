@@ -1,0 +1,139 @@
+const express = require('express')
+const router = express.Router();
+const { google } = require('googleapis')
+
+function createOAuthClient() {
+    return new google.auth.OAuth2(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET,
+        'http://localhost:5000/api/auth/google/callback'
+    )
+}
+
+router.get('/connect', async (req, res) => {
+    console.log('GET connect Google api user')
+
+    const oauthClient = createOAuthClient()
+
+    const url = oauthClient.generateAuthUrl({
+        access_type: 'offline',
+        scope: ['https://www.googleapis.com/auth/gmail.modify'],
+        prompt: 'consent'
+    })
+
+    res.redirect(url)
+})
+
+router.get('/callback', async (req, res) => {
+    console.log('GET connect Google callback')
+    try {
+        const { code } = req.query;
+
+        const googleOauth = createOAuthClient();
+        const { tokens } = await googleOauth.getToken(code);
+
+        const userId = req.user.id
+        const { error } = await req.supabase
+            .from('google_accounts')
+            .upsert(
+                {
+                    user_id: userId,
+                    refresh_token: tokens.refresh_token,
+                    expiry_date: tokens.expiry_date
+                },
+                { onConflict: ['user_id'] }
+            );
+
+        if (error) {
+            throw new Error(error)
+        }
+
+        res.redirect('http://localhost:5173/admin/contact');
+    } catch (error) {
+        res.status(403).json({ message: 'callback error', error: error })
+    }
+
+});
+
+router.get('/status', async (req, res) => {
+    const userId = req.user.id
+
+    const { data, error } = await req.supabase
+        .from('google_accounts')
+        .select('id')
+        .eq('user_id', userId)
+        .maybeSingle()
+
+    if (error) return res.status(500).json({ error })
+
+    res.json({
+        connected: !!data
+    })
+})
+
+
+router.get('/emails', async (req, res) => {
+    console.log('GET emails from user Gmail')
+    try {
+        // check first if user is connected with google account
+        const userId = req.user.id;
+        const { data, error } = await req.supabase
+            .from('google_accounts')
+            .select('*')
+            .eq('user_id', userId)
+            .single()
+
+        if (error || !data.refresh_token) {
+            return res.status(200).json({
+                connected: false,
+                emails: []
+            })
+        }
+
+        // initiate google API for user
+        const oauthClient = createOAuthClient();
+        oauthClient.setCredentials({
+            refresh_token: data.refresh_token,
+        });
+
+        // get all messages of user gmail
+        const gmail = google.gmail({ version: 'v1', auth: oauthClient });
+        const emails = [];
+
+        const list = await gmail.users.messages.list({
+            userId: 'me',
+            q: 'subject:"Contact us:"',
+            maxResults: 50,
+        });
+        const messages = list.data.messages || [];
+
+        const { getHeaderFrom, getBody, getStatus } = require('../lib/emailsLib')
+
+        for (const email of messages) {
+            const fullEmail = await gmail.users.messages.get({
+                userId: 'me',
+                id: email.id,
+                format: 'full',
+            });
+            emails.push({
+                id: email.id,
+                threadId: email.threadId,
+                subject: getHeaderFrom(fullEmail.data.payload.headers, 'Subject'),
+                from: getHeaderFrom(fullEmail.data.payload.headers, 'From'),
+                date: getHeaderFrom(fullEmail.data.payload.headers, 'Date'),
+                status: getStatus(fullEmail.data.labelIds),
+                body: getBody(fullEmail.data.payload),
+            });
+        }
+
+        res.json({
+            connected: true,
+            emails
+        });
+    } catch (error) {
+        console.log(error)
+        res.status(403).json({ message: 'emails error', error: error })
+    }
+})
+
+module.exports = router
