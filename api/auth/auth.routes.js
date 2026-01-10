@@ -39,11 +39,19 @@ router.post('/login', async (req, res) => {
             });
         }
 
-        // set token to cookie
+        // set tokens to cookies
         res.cookie("access_token", data.session.access_token, {
             httpOnly: true,
             sameSite: "lax",
             secure: false,
+            maxAge: remember_me ? 7 * 24 * 60 * 60 * 1000 : undefined
+        });
+
+        res.cookie("refresh_token", data.session.refresh_token, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: false,
+            maxAge: 7 * 24 * 60 * 60 * 1000 // refresh tokens should be long-lived
         });
 
         // login successful
@@ -58,39 +66,65 @@ router.post('/login', async (req, res) => {
         res.status(500).json({
             success: false,
             message: "An error occurred during login",
-            ...(process.env.NODE_ENV === 'development' && { error: error.message })
         });
     }
 
 })
 
 router.get('/me', async (req, res) => {
-    console.log('GET current user')
-    try {
-        const token = req.cookies.access_token;
+    console.log('GET current user');
 
-        if (!token) {
-            console.log('unauthorized user')
+    try {
+        const accessToken = req.cookies.access_token;
+        const refreshToken = req.cookies.refresh_token;
+
+        if (!accessToken || !refreshToken) {
             return res.status(401).json({ message: "Not authenticated" });
         }
 
-        const { data, error } = await req.supabase.auth.getUser(token);
+        // using access token
+        let { data, error } = await req.supabase.auth.getUser(accessToken);
 
+        // If access token expired -> refresh
         if (error) {
-            console.log('invalid token user')
-            return res.status(401).json({ message: "Invalid or expired token" });
+            console.log('update access token')
+            const { data: refreshData, error: refreshError } =
+                await req.supabase.auth.refreshSession({
+                    refresh_token: refreshToken
+                });
+
+            if (refreshError) {
+                return res.status(401).json({ message: "Session expired" });
+            }
+
+            //  Save new tokens
+            res.cookie("access_token", refreshData.session.access_token, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: false
+            });
+
+            res.cookie("refresh_token", refreshData.session.refresh_token, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: false
+            });
+
+            // Retry user fetch
+            data = await req.supabase.auth.getUser(
+                refreshData.session.access_token
+            );
+
+            return res.json(data.data.user);
         }
 
-        console.log('user logged in')
         return res.json(data.user);
     } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "An error occurred during login",
-            ...(process.env.NODE_ENV === 'development' && { error: error.message })
-        });
+        console.error(error);
+        res.status(500).json({ message: "Server error" });
     }
-})
+});
+
 
 router.post('/logout', async (req, res) => {
     console.log('POST logout user')
@@ -103,6 +137,12 @@ router.post('/logout', async (req, res) => {
 
         // Clear the cookie
         res.clearCookie('access_token', {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: false
+        });
+
+        res.clearCookie('refresh_token', {
             httpOnly: true,
             sameSite: 'lax',
             secure: false
