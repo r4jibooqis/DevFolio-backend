@@ -2,6 +2,9 @@ const express = require('express')
 const router = express.Router();
 const fs = require("fs");
 
+// authentication middlware
+const auth = require('../middlewares/auth.middleware')
+
 // GET user information data
 router.get('/', async (req, res) => {
     console.log('GET user Info data')
@@ -23,7 +26,7 @@ const uploadImage = require('../lib/UploadFile')
 const upload = uploadImage('profile')
 
 // route for updating user info
-router.patch('/', upload.single("image"), async (req, res) => {
+router.patch('/', auth, upload.single("image"), async (req, res) => {
     console.log('PATCH User_info data')
     try {
         const userData = req.body;

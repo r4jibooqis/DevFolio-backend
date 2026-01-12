@@ -1,12 +1,14 @@
 const express = require('express')
 const router = express.Router();
 
+const auth = require('../middlewares/auth.middleware')
+
 //get all experience data
 router.get('/', async (req, res) => {
+    console.log('GET experience data');
     try {
         const { data, error } = await req.supabase.from('experience').select('*');
         if (error) throw error;
-        console.log('GET experience data');
         res.json(data);
     } catch (error) {
         console.log(error)
@@ -15,10 +17,13 @@ router.get('/', async (req, res) => {
 })
 
 // add new experience data
-router.post('/', async (req, res) => {
+router.post('/', auth, async (req, res) => {
     console.log('POST experience data');
     try {
-        const expData = req.body;
+        const expData = {
+            ...req.body,
+            user_id: req.user.id
+        }
         const { data, error } = await req.supabase.from('experience').insert(expData)
         if (error) {
             console.log(error)
@@ -32,7 +37,9 @@ router.post('/', async (req, res) => {
 })
 
 // update experience data
-router.patch('/', async (req, res) => {
+router.patch('/', auth, async (req, res) => {
+    console.log("Update experience data")
+
     try {
         const id = req.body.id;
         const expData = req.body;
@@ -50,7 +57,7 @@ router.patch('/', async (req, res) => {
 })
 
 // delete experience data
-router.delete('/', async (req, res) => {
+router.delete('/', auth, async (req, res) => {
     console.log("DELETE experience data")
 
     try {

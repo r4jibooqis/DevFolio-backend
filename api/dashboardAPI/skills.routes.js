@@ -1,6 +1,8 @@
 const express = require('express')
 const router = express.Router();
 
+// authentication middlware
+const auth = require('../middlewares/auth.middleware')
 
 // GET all skills data
 router.get('/', async (req, res) => {
@@ -18,10 +20,14 @@ router.get('/', async (req, res) => {
 })
 
 // POST new skill
-router.post('/', async (req, res) => {
+router.post('/', auth, async (req, res) => {
     console.log('POST skills data')
     try {
-        const skillsData = req.body
+        const skillsData = {
+            ...req.body,
+            user_id: req.user.id
+        }
+
         const { data, error } = await req.supabase.from('skills').insert(skillsData);
         if (error) {
             console.log(error)
@@ -34,7 +40,7 @@ router.post('/', async (req, res) => {
 })
 
 // PATCH skill
-router.patch('/', async (req, res) => {
+router.patch('/', auth, async (req, res) => {
     console.log('PATCH skills data')
     const skillData = req.body
     try {
@@ -50,7 +56,7 @@ router.patch('/', async (req, res) => {
 })
 
 // DELETE skill
-router.delete('/', async (req, res) => {
+router.delete('/', auth, async (req, res) => {
     console.log('DELETE skills data');
     try {
         const id = req.body.id;

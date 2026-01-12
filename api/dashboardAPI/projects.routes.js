@@ -2,6 +2,9 @@ const express = require('express')
 const router = express.Router();
 const fs = require("fs");
 
+// authentication middlware
+const auth = require('../middlewares/auth.middleware')
+
 // GET all projects data
 router.get('/', async (req, res) => {
     console.log('GET projects data')
@@ -20,25 +23,28 @@ router.get('/', async (req, res) => {
     }
 })
 
+const { upload, uploadImageSB } = require('../lib/ImageStoreSB');
 
-// import function for saving image file in public/images folder
-const uploadImage = require('../lib/UploadFile')
-const upload = uploadImage('projects')
-
-router.post('/', upload.single("image"), async (req, res) => {
+router.post('/', auth, upload.single("image"), async (req, res) => {
     console.log('POST projects data')
     try {
+        const imageUrl = await uploadImageSB(req.supabase, req.file, req.user.id)
+
         const projectData = req.body;
         const newProjectData = {
             ...projectData,
             tech_stack: JSON.parse(projectData.tech_stack),
-            image: req.file.filename,
+            image: imageUrl,
+            user_id: req.user.id
         }
+
         const { data, error } = await req.supabase.from('projects').insert(newProjectData);
+
         if (error) {
             console.log(error)
             throw new Error(error)
         }
+
         res.json(data)
     } catch (error) {
         throw error
