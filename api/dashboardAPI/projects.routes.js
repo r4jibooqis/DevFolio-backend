@@ -52,28 +52,25 @@ router.post('/', auth, upload.single("image"), async (req, res) => {
 })
 
 // UPDATE projects data
-router.patch('/', upload.single("image"), async (req, res) => {
+router.patch('/', auth, upload.single("image"), async (req, res) => {
     console.log('PATCH projects data')
     try {
         const projectData = req.body;
+
+        let imageUrl = projectData.image
+        if (req.file) {
+            imageUrl = await uploadImageSB(req.supabase, req.file, req.user.id, projectData.delete_image)
+        }
+
         const newProjectData = {
             title: projectData.title,
             description: projectData.description,
             github_link: projectData.github_link,
             demo_link: projectData.demo_link,
             tech_stack: JSON.parse(projectData.tech_stack),
-            image: req.file?.filename || projectData.image,
+            image: imageUrl
         }
-        if (projectData.delete_image) {
-            // remove image 
-            fs.unlink(`public/images/projects/${projectData.delete_image}`, (err) => {
-                if (err) {
-                    console.error("Failed to delete image:", err);
-                } else {
-                    console.log("Image deleted successfully");
-                }
-            });
-        }
+
         const { data, error } = await req.supabase.from('projects').update(newProjectData).eq('id', projectData.id);
         if (error) {
             console.log(error)
@@ -86,25 +83,22 @@ router.patch('/', upload.single("image"), async (req, res) => {
 })
 
 // DELETE projects data
-router.delete('/', async (req, res) => {
+router.delete('/', auth, async (req, res) => {
     console.log('DELETE projects data');
     try {
         // delete project from database
         const id = req.body.id
-        const { data, error } = await req.supabase.from('projects').delete().eq('id', id).select("*")
+        const { data, error } = await req.supabase.from('projects').delete().eq('id', id).select("*").single()
 
-        // remove image 
-        fs.unlink(`public/images/projects/${data[0].image}`, (err) => {
-            if (err) {
-                console.error("Failed to delete image:", err);
-            } else {
-                console.log("Image deleted successfully");
-            }
-        });
+        // remove image from db
+        const oldFilename = data.image.split('https://vbbtuvpmjvspxbqeupkm.supabase.co/storage/v1/object/public/portfolio_bucket/')[1]
+        const { error: removeError } = await req.supabase.storage
+            .from('portfolio_bucket')
+            .remove([oldFilename]);
 
-        if (error) {
-            console.log(error)
-            throw new Error(error)
+        if (error || removeError) {
+            console.log(error || removeError)
+            throw new Error(error || removeError)
         }
         res.json(data)
     } catch (error) {
