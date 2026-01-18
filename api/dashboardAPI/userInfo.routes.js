@@ -1,5 +1,5 @@
 const express = require('express')
-const router = express.Router();
+const router = express.Router({ mergeParams: true });
 const fs = require("fs");
 
 // authentication middlware
@@ -8,8 +8,12 @@ const auth = require('../middlewares/auth.middleware')
 // GET user information data
 router.get('/', async (req, res) => {
     console.log('GET user Info data')
+    const username = req.params.username;
     try {
-        const { data, error } = await req.supabase.from('user_info').select('*')
+        const { data, error } = await req.supabase
+            .from('user_info')
+            .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url')
+            .eq('username', username)
 
         if (error) {
             console.log(error)

@@ -14,10 +14,10 @@ const googleAuthRoutes = require('./auth/googleAuth.routes')
 const auth = require('./middlewares/auth.middleware')
 
 //All API routes
-router.use('/experience', experienceRoutes);
-router.use('/projects', projectsRoutes);
-router.use('/skills', skillsRoutes);
-router.use('/user-info', userInfoRoutes);
+router.use('/:username/experience', experienceRoutes);
+router.use('/:username/projects', projectsRoutes);
+router.use('/:username/skills', skillsRoutes);
+router.use('/:username/user-info', userInfoRoutes);
 router.use('/auth', authRoutes);
 router.use('/auth/google', auth, googleAuthRoutes)
 
