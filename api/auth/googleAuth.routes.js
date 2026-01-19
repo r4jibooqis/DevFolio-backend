@@ -31,7 +31,6 @@ router.get('/callback', async (req, res) => {
 
         const googleOauth = createOAuthClient();
         const { tokens } = await googleOauth.getToken(code);
-
         const userId = req.user.id
         const { error } = await req.supabase
             .from('google_accounts')
@@ -45,6 +44,7 @@ router.get('/callback', async (req, res) => {
             );
 
         if (error) {
+            console.log(error)
             throw new Error(error)
         }
 

@@ -1,12 +1,12 @@
 const express = require('express')
 const router = express.Router({ mergeParams: true });
 
-const auth = require('../middlewares/auth.middleware')
+const { auth, authOptional } = require('../middlewares/auth.middleware')
 
 //get all experience data
-router.get('/', async (req, res) => {
+router.get('/:username', authOptional, async (req, res) => {
     console.log('GET experience data');
-    const username = req.params.username;
+    const username = req.user.username || req.params.username;
     try {
         const { data: expData, error: ExpError } = await req.supabase
             .from('user_info')

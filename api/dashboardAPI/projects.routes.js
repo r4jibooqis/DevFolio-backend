@@ -1,14 +1,13 @@
 const express = require('express')
 const router = express.Router({ mergeParams: true });
-const fs = require("fs");
 
 // authentication middlware
-const auth = require('../middlewares/auth.middleware')
+const { auth, authOptional } = require('../middlewares/auth.middleware')
 
 // GET all projects data
-router.get('/', async (req, res) => {
+router.get('/:username', authOptional, async (req, res) => {
     console.log('GET projects data')
-    const username = req.params.username;
+    const username = req.user.username || req.params.username;
     try {
         const { data: projectsData, error: projectsError } = await req.supabase
             .from('user_info')
@@ -59,6 +58,7 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
     console.log('PATCH projects data')
     try {
         const projectData = req.body;
+        const userId = req.user.id;
 
         let imageUrl = projectData.image
         if (req.file) {
@@ -74,11 +74,17 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
             image: imageUrl
         }
 
-        const { data, error } = await req.supabase.from('projects').update(newProjectData).eq('id', projectData.id);
+        const { data, error } = await req.supabase
+            .from('projects')
+            .update(newProjectData)
+            .eq('id', projectData.id)
+            .eq('user_id', userId)
+
         if (error) {
             console.log(error)
             throw new Error(error)
         }
+
         res.json(data)
     } catch (error) {
         throw error
@@ -91,7 +97,13 @@ router.delete('/', auth, async (req, res) => {
     try {
         // delete project from database
         const id = req.body.id
-        const { data, error } = await req.supabase.from('projects').delete().eq('id', id).select("*").single()
+        const userId = req.user.id;
+        const { data, error } = await req.supabase
+            .from('projects')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', userId)
+            .select("*").single()
 
         // remove image from db
         const oldFilename = data.image.split('https://vbbtuvpmjvspxbqeupkm.supabase.co/storage/v1/object/public/portfolio_bucket/')[1]
