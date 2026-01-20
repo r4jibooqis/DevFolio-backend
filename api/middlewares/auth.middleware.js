@@ -11,17 +11,24 @@ const getSupabaseClient = (accessToken) => {
     );
 };
 
+const getSupabaseAdmin = () => {
+    return createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+};
+
 const authenticateUser = async (req, res, next, isOptional = false) => {
     try {
         const accessToken = req.cookies?.access_token;
-        const supabase = getSupabaseClient(accessToken);
 
         if (!accessToken) {
             if (isOptional) return next();
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const { data, error } = await supabase.auth.getUser(accessToken);
+        const supabase = getSupabaseClient(accessToken);
+        const { data, error } = await supabase.auth.getUser();
 
         if (error || !data?.user) {
             if (isOptional) {
@@ -48,10 +55,13 @@ const authenticateUser = async (req, res, next, isOptional = false) => {
             req.user = {
                 userAuthId: user.user_auth_id,
                 username: user.username,
+                email: data.user.email,
                 id: user.id
             }
         }
         req.supabase = supabase;
+        req.supabaseAdmin = getSupabaseAdmin();
+
         next();
     } catch (err) {
         console.error('Authentication error:', err);

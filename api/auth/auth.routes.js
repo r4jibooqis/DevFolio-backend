@@ -1,6 +1,9 @@
 const express = require('express')
 const router = express.Router();
 
+// validation function
+const { isValidEmail, validatePassword } = require('../lib/validation.js');
+
 router.post('/login', async (req, res) => {
     console.log('POST login user')
     try {
@@ -16,7 +19,6 @@ router.post('/login', async (req, res) => {
         }
 
         // email validation
-        const isValidEmail = require('../lib/validation.js');
         if (!isValidEmail(email)) {
             return res.status(400).json({
                 success: false,
@@ -152,6 +154,68 @@ router.post('/logout', async (req, res) => {
     } catch (error) {
         console.error("Logout error:", error);
         return res.status(500).json({ success: false, message: "Logout failed" });
+    }
+})
+
+const { auth } = require('../middlewares/auth.middleware.js')
+const multer = require('multer');
+const upload = multer()
+
+router.patch('/update-credentials', auth, upload.none(), async (req, res) => {
+    console.log('PATCH user credentials')
+    const newPassword = req.body?.password;
+    const newEmail = req.body?.email;
+
+    if (!newEmail && !newPassword) {
+        return res.status(400).json({
+            success: false,
+            message: 'Please provide either email or password to update'
+        })
+    }
+
+    const updatedUserCred = {}
+
+    // email validation
+    if (newEmail && newEmail.trim() !== '') {
+        if (!isValidEmail(newEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter a valid email"
+            });
+        }
+        updatedUserCred.email = newEmail
+    }
+
+    // check email validation
+    if (newPassword && newPassword.trim() !== '') {
+        const checkPassword = validatePassword(newPassword)
+        if (checkPassword) {
+            return res.status(400).json({
+                success: false,
+                message: checkPassword
+            })
+        }
+        updatedUserCred.password = newPassword
+    }
+
+    try {
+        const { data, error } = await req.supabaseAdmin
+            .auth.admin
+            .updateUserById(req.user.userAuthId, updatedUserCred)
+
+        if (error) throw error;
+
+        res.clearCookie('access_token');
+        res.clearCookie('refresh_token');
+        return res.json({ success: true, message: 'successfully changed' });
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to update account',
+            error
+        });
     }
 })
 
