@@ -7,7 +7,7 @@ const { auth, authOptional } = require('../middlewares/auth.middleware')
 // GET all skills data
 router.get('/:username', authOptional, async (req, res) => {
     console.log('GET skills data')
-    const username = req.user.username || req.params.username;
+    const username = req.user?.username || req.params.username;
     try {
         const { data: skillsData, error: skillsError } = await req.supabase
             .from('user_info')

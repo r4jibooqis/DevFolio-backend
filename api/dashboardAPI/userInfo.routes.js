@@ -8,11 +8,11 @@ const { auth, authOptional } = require('../middlewares/auth.middleware')
 // GET user information data
 router.get('/:username', authOptional, async (req, res) => {
     console.log('GET user Info data')
-    const username = req.user.username || req.params.username;
+    const username = req.user?.username || req.params.username;
     try {
         const { data, error } = await req.supabase
             .from('user_info')
-            .select('id,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url')
+            .select('id,username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url')
             .eq('username', username)
 
         if (error) {
