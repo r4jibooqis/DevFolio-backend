@@ -42,7 +42,6 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
 
         let imageUrl = userData.image_url
 
-        console.log(userData)
         if (req.file) {
             imageUrl = await uploadImageSB(req.supabase, req.file, userId, userData.delete_image)
         }
