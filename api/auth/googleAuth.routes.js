@@ -146,4 +146,52 @@ router.get('/emails', async (req, res) => {
     }
 })
 
+router.delete('/delete-email', async (req, res) => {
+    console.log("DELETE gmail message")
+    const userId = req.user.id;
+    const emailId = req.body.email_id;
+
+    try {
+        const { data, error } = await req.supabase
+            .from('google_accounts')
+            .select('*')
+            .eq('user_id', userId)
+            .single()
+
+        if (error || !data.refresh_token) {
+            return res.status(401).json({
+                success: false,
+                message: 'Google account not connected'
+            })
+        }
+
+        // initiate google API for user
+        const oauthClient = createOAuthClient();
+        oauthClient.setCredentials({
+            refresh_token: data.refresh_token,
+        });
+
+        // get all messages of user gmail
+        const gmail = google.gmail({ version: 'v1', auth: oauthClient });
+        await gmail.users.messages.trash({
+            userId: 'me',
+            id: emailId
+        });
+
+        // Send success response
+        return res.status(200).json({
+            success: true,
+            message: 'Message deleted successfully'
+        });
+
+    } catch (error) {
+        console.error('Error deleting message:', error.message);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to delete message',
+            error: error.message
+        });
+    }
+})
+
 module.exports = router
