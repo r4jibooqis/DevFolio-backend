@@ -56,6 +56,7 @@ router.get('/callback', async (req, res) => {
 });
 
 router.get('/status', async (req, res) => {
+    console.log("GET google Auth status")
     const userId = req.user.id
 
     const { data, error } = await req.supabase
@@ -99,13 +100,22 @@ router.get('/emails', async (req, res) => {
         // get all messages of user gmail
         const gmail = google.gmail({ version: 'v1', auth: oauthClient });
         const emails = [];
+        let list = []
 
-        const list = await gmail.users.messages.list({
-            userId: 'me',
-            q: 'subject:"Contact us:"',
-            maxResults: 50,
-        });
-        const messages = list.data.messages || [];
+        try {
+            list = await gmail.users.messages.list({
+                userId: 'me',
+                q: 'subject:"Contact us:"',
+                maxResults: 50,
+            });
+        } catch (error) {
+            await req.supabase
+                .from('google_accounts')
+                .delete()
+                .eq('user_id', userId)
+        }
+
+        const messages = list?.data.messages || [];
 
         const { getHeaderFrom, getBody, getStatus } = require('../lib/emailsLib')
 
