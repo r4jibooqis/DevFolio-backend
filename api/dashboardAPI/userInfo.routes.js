@@ -13,7 +13,7 @@ router.get('/:username', authOptional, async (req, res) => {
     try {
         const { data, error } = await req.supabase
             .from('user_info')
-            .select('id,username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url')
+            .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address')
             .eq('username', username)
             .single()
 
@@ -54,6 +54,8 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
             github_url: userData.github_url,
             linkedln_url: userData.linkedln_url,
             twitter_url: userData.twitter_url,
+            phone_number: userData.phone_number,
+            address: userData.address,
             image_url: imageUrl
         };
 
