@@ -2,12 +2,33 @@ const express = require('express')
 const router = express.Router({ mergeParams: true });
 
 // authentication middlware
-const { auth, authOptional } = require('../middlewares/auth.middleware')
+const auth = require('../middlewares/auth.middleware')
 
-// GET all skills data
-router.get('/:username', authOptional, async (req, res) => {
+// GET all skills data for public
+router.get('/:username', async (req, res) => {
     console.log('GET skills data')
-    const username = req.user?.username || req.params.username;
+    const username = req.params.username;
+    try {
+        const { data: skillsData, error: skillsError } = await req.supabase
+            .from('user_info')
+            .select(`skills(
+                id,name,level,bar_level,category
+            )`)
+            .eq('username', username)
+            .single();
+        if (skillsError) {
+            throw new Error(skillsError)
+        }
+        res.json(skillsData.skills)
+    } catch (error) {
+        throw error
+    }
+})
+
+// GET all skills data for admin
+router.get('/', auth, async (req, res) => {
+    console.log('GET skills data')
+    const username = req.user?.username;
     try {
         const { data: skillsData, error: skillsError } = await req.supabase
             .from('user_info')

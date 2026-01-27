@@ -157,7 +157,7 @@ router.post('/logout', async (req, res) => {
     }
 })
 
-const { auth } = require('../middlewares/auth.middleware.js')
+const auth = require('../middlewares/auth.middleware.js')
 const multer = require('multer');
 const upload = multer()
 

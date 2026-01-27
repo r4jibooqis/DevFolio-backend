@@ -12,7 +12,7 @@ const authRoutes = require('./auth/auth.routes')
 const googleAuthRoutes = require('./auth/googleAuth.routes')
 
 //middleware
-const { auth } = require('./middlewares/auth.middleware')
+const auth = require('./middlewares/auth.middleware')
 
 //All API routes
 router.use('/experience', experienceRoutes);

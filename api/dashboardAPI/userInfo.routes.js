@@ -1,15 +1,14 @@
 const express = require('express')
 const router = express.Router({ mergeParams: true });
-const fs = require("fs");
 
 // authentication middlware
-const { auth, authOptional } = require('../middlewares/auth.middleware')
+const auth = require('../middlewares/auth.middleware')
 
-// GET user information data
-router.get('/:username', authOptional, async (req, res) => {
+// GET user information data for public
+router.get('/:username', async (req, res) => {
     console.log('GET user Info data')
-    const username = req.user?.username || req.params.username;
-    const email = req.user?.email
+    const username = req.params.username;
+
     try {
         const { data, error } = await req.supabase
             .from('user_info')
@@ -22,7 +21,32 @@ router.get('/:username', authOptional, async (req, res) => {
             throw new Error(error)
         }
 
-        const userData = email ? { ...data, email: email } : data
+        const userData = data
+
+        res.status(200).json(userData)
+    } catch (error) {
+        throw error
+    }
+})
+
+// GET user information data for admin
+router.get('/', auth, async (req, res) => {
+    console.log('GET user Info data')
+    const username = req.user?.username;
+    const email = req.user?.email
+    try {
+        const { data, error } = await req.supabase
+            .from('user_info')
+            .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address')
+            .eq('username', username)
+            .single()
+
+        if (error) {
+            console.log(error)
+            throw new Error(error)
+        }
+
+        const userData = { ...data, email: email }
 
         res.status(200).json(userData)
     } catch (error) {

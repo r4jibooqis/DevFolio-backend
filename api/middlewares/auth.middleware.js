@@ -18,12 +18,11 @@ const getSupabaseAdmin = () => {
     );
 };
 
-const authenticateUser = async (req, res, next, isOptional = false) => {
+const auth = async (req, res, next) => {
     try {
         const accessToken = req.cookies?.access_token;
 
         if (!accessToken) {
-            if (isOptional) return next();
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
@@ -31,10 +30,6 @@ const authenticateUser = async (req, res, next, isOptional = false) => {
         const { data, error } = await supabase.auth.getUser();
 
         if (error || !data?.user) {
-            if (isOptional) {
-                console.log('Invalid token, skipping auth');
-                return next();
-            }
             return res.status(401).json({ message: 'Invalid access token' });
         }
 
@@ -46,9 +41,7 @@ const authenticateUser = async (req, res, next, isOptional = false) => {
 
         if (userError) {
             console.error('Error fetching user info:', userError);
-            if (!isOptional) {
-                return res.status(500).json({ message: 'Error fetching user data' });
-            }
+            return res.status(500).json({ message: 'Error fetching user data' });
         }
 
         if (user) {
@@ -59,29 +52,19 @@ const authenticateUser = async (req, res, next, isOptional = false) => {
                 id: user.id
             }
         }
+
+        // supabase Client
         req.supabase = supabase;
+
+        // supabase Admin
         req.supabaseAdmin = getSupabaseAdmin();
 
         next();
     } catch (err) {
         console.error('Authentication error:', err);
-        if (isOptional) {
-            next();
-        } else {
-            res.status(500).json({ message: 'Authentication error' });
-        }
+        res.status(500).json({ message: 'Authentication error' });
     }
 };
 
-// Main auth middleware (required)
-const auth = (req, res, next) => authenticateUser(req, res, next, false);
-
-// Optional auth middleware
-const authOptional = (req, res, next) => authenticateUser(req, res, next, true);
-
 // Export both middlewares
-module.exports = {
-    auth,
-    authOptional,
-    withAuth: auth, // Alias for backward compatibility
-};
+module.exports = auth;
