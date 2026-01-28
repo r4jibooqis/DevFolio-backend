@@ -31,6 +31,11 @@ const getHeaderFrom = (headers, name) => {
         return [formattedDate, formattedTime]
     }
 
+    if (name === 'To') {
+        const toHeader = headers.find(header => header.name === 'To');
+        return toHeader ? toHeader.value : '';
+    }
+
     return headers.find(h => h.name === name)?.value;
 }
 
@@ -59,8 +64,31 @@ function getStatus(labels) {
     return "Read";
 }
 
+function getEmailHtml(message) {
+    const payload = message.payload;
+
+    if (payload.body.data) {
+        return Buffer.from(payload.body.data, 'base64').toString('utf-8');
+    }
+
+    if (payload.parts) {
+        const htmlPart = payload.parts.find(part => part.mimeType === 'text/html');
+        if (htmlPart && htmlPart.body.data) {
+            return Buffer.from(htmlPart.body.data, 'base64').toString('utf-8');
+        }
+
+        const textPart = payload.parts.find(part => part.mimeType === 'text/plain');
+        if (textPart && textPart.body.data) {
+            return Buffer.from(textPart.body.data, 'base64').toString('utf-8');
+        }
+    }
+
+    return '';
+}
+
 module.exports = {
     getHeaderFrom,
     getBody,
-    getStatus
+    getStatus,
+    getEmailHtml
 }

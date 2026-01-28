@@ -117,7 +117,7 @@ router.get('/emails', async (req, res) => {
 
         const messages = list?.data.messages || [];
 
-        const { getHeaderFrom, getBody, getStatus } = require('../lib/emailsLib')
+        const { getHeaderFrom, getBody, getStatus, getEmailHtml } = require('../lib/emailsLib')
 
         for (const email of messages) {
             const fullEmail = await gmail.users.messages.get({
@@ -130,9 +130,11 @@ router.get('/emails', async (req, res) => {
                 threadId: email.threadId,
                 subject: getHeaderFrom(fullEmail.data.payload.headers, 'Subject'),
                 from: getHeaderFrom(fullEmail.data.payload.headers, 'From'),
+                to: getHeaderFrom(fullEmail.data.payload.headers, 'To'),
                 date: getHeaderFrom(fullEmail.data.payload.headers, 'Date'),
                 status: getStatus(fullEmail.data.labelIds),
                 body: getBody(fullEmail.data.payload),
+                html_body: getEmailHtml(fullEmail.data)
             });
         }
 
@@ -189,6 +191,72 @@ router.delete('/delete-email', async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Failed to delete message',
+            error: error.message
+        });
+    }
+})
+
+router.patch('/modify-email-label', async (req, res) => {
+    console.log("PATCH gmail label")
+    const userId = req.user.id;
+    const emailId = req.body.email_id;
+    const newLabel = req.body.new_label;
+
+    console.log(req.body)
+    try {
+        const { data, error } = await req.supabase
+            .from('google_accounts')
+            .select('*')
+            .eq('user_id', userId)
+            .single()
+
+        if (error || !data.refresh_token) {
+            return res.status(401).json({
+                success: false,
+                message: 'Google account not connected'
+            })
+        }
+
+        // initiate google API for user
+        const oauthClient = createOAuthClient();
+        oauthClient.setCredentials({
+            refresh_token: data.refresh_token,
+        });
+
+        let requestBody = {}
+        if (newLabel === 'READ') {
+            requestBody.removeLabelIds = ['UNREAD']
+        }
+        if (newLabel === 'UNREAD') {
+            requestBody.addLabelIds = ['UNREAD']
+        }
+        if (newLabel === 'UNARCHIVED') {
+            requestBody.addLabelIds = ['INBOX']
+        }
+        if (newLabel === 'ARCHIVED') {
+            requestBody.removeLabelIds = ['INBOX']
+        }
+
+        console.log(requestBody)
+        // get all messages of user gmail
+        const gmail = google.gmail({ version: 'v1', auth: oauthClient });
+        await gmail.users.messages.modify({
+            userId: 'me',
+            id: emailId,
+            requestBody: requestBody
+        });
+
+        // Send success response
+        return res.status(200).json({
+            success: true,
+            message: 'Message label changed successfully'
+        });
+
+    } catch (error) {
+        //console.log(error)
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to change label',
             error: error.message
         });
     }
