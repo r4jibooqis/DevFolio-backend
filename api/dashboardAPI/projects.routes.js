@@ -46,12 +46,12 @@ router.get('/', auth, async (req, res) => {
     }
 })
 
-const { upload, uploadImageSB } = require('../lib/ImageStoreSB');
+const { upload, uploadFileSupabase } = require('../lib/UploadFiles');
 
 router.post('/', auth, upload.single("image"), async (req, res) => {
     console.log('POST projects data')
     try {
-        const imageUrl = await uploadImageSB(req.supabase, req.file, req.user.id)
+        const imageUrl = await uploadFileSupabase(req.supabase, req.file, req.user.id)
 
         const projectData = req.body;
         const newProjectData = {

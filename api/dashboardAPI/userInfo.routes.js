@@ -12,7 +12,7 @@ router.get('/:username', async (req, res) => {
     try {
         const { data, error } = await req.supabase
             .from('user_info')
-            .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address')
+            .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url')
             .eq('username', username)
             .single()
 
@@ -37,7 +37,7 @@ router.get('/', auth, async (req, res) => {
     try {
         const { data, error } = await req.supabase
             .from('user_info')
-            .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address')
+            .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url')
             .eq('username', username)
             .single()
 
@@ -55,19 +55,31 @@ router.get('/', auth, async (req, res) => {
 })
 
 // import function for saving image file in public/images folder
-const { upload, uploadImageSB } = require('../lib/ImageStoreSB');
+const { upload, uploadFileSupabase } = require('../lib/UploadFiles');
 
 // route for updating user info
-router.patch('/', auth, upload.single("image"), async (req, res) => {
+router.patch('/', auth, upload.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'pdf', maxCount: 1 }
+]), async (req, res) => {
     console.log('PATCH User_info data')
     try {
         const userData = req.body;
         const userId = req.user.id;
 
-        let imageUrl = userData.image_url
+        //uploaded files
+        const imageFile = req.files['image']?.[0];
+        const pdfFile = req.files['pdf']?.[0];
 
-        if (req.file) {
-            imageUrl = await uploadImageSB(req.supabase, req.file, userId, userData.delete_image)
+        let imageUrl = userData.image_url
+        let cvUrl = userData.cv_url
+
+        if (imageFile || userData.delete_image !== '') {
+            imageUrl = await uploadFileSupabase(req.supabase, imageFile, userId, userData.delete_image)
+        }
+
+        if (pdfFile || userData.delete_cv !== '') {
+            cvUrl = await uploadFileSupabase(req.supabase, pdfFile, userId, userData.delete_cv)
         }
 
         let newUserData = {
@@ -80,7 +92,8 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
             twitter_url: userData.twitter_url,
             phone_number: userData.phone_number,
             address: userData.address,
-            image_url: imageUrl
+            image_url: imageUrl,
+            cv_url: cvUrl
         };
 
         const { data, error } = await req.supabase
@@ -95,7 +108,7 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
 
         res.json(data)
     } catch (error) {
-        throw error
+        res.status(500).json({ error: error.message });
     }
 })
 
