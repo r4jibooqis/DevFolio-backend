@@ -262,4 +262,38 @@ router.patch('/modify-email-label', async (req, res) => {
     }
 })
 
+
+router.post('/disconnect', async (req, res) => {
+    console.log("POST disconnect gmail")
+    const userId = req.user.id;
+
+    try {
+        const { data, error } = await req.supabase
+            .from('google_accounts')
+            .delete()
+            .eq('user_id', userId)
+            .single()
+
+        if (error) {
+            return res.status(401).json({
+                success: false,
+                message: 'Google account not available'
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Google account removed'
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to change label',
+            error: error.message
+        });
+    }
+})
+
+
 module.exports = router
