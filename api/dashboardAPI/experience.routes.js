@@ -14,7 +14,15 @@ router.get('/:username', async (req, res) => {
                 id,title,place,from_date,to_date,certificate_link,place,details
             )`)
             .eq('username', username)
-            .single();
+            .single()
+
+        if (expData && expData.experience) {
+            expData.experience.sort((a, b) => {
+                return new Date(a.from_date) - new Date(b.from_date) ||
+                    new Date(a.to_date) - new Date(b.to_date);
+            });
+        }
+
         if (ExpError) throw ExpError;
         res.json(expData.experience);
     } catch (error) {
