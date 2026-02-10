@@ -14,7 +14,7 @@ router.get('/:username', async (req, res) => {
             .from('user_info')
             .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url')
             .eq('username', username)
-            .single()
+            .maybeSingle()
 
         if (error) {
             console.log(error)
@@ -39,7 +39,7 @@ router.get('/', auth, async (req, res) => {
             .from('user_info')
             .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url')
             .eq('username', username)
-            .single()
+            .maybeSingle()
 
         if (error) {
             console.log(error)

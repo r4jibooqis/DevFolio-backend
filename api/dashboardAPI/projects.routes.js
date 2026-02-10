@@ -15,7 +15,7 @@ router.get('/:username', async (req, res) => {
                 id,title,description,image,github_link,demo_link,tech_stack
             )`)
             .eq('username', username)
-            .single();
+            .maybeSingle();
         if (projectsError) {
             throw new Error(projectsError)
         }
@@ -36,7 +36,7 @@ router.get('/', auth, async (req, res) => {
                 id,title,description,image,github_link,demo_link,tech_stack
             )`)
             .eq('username', username)
-            .single();
+            .maybeSingle();
         if (projectsError) {
             throw new Error(projectsError)
         }
