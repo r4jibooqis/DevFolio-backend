@@ -2,6 +2,7 @@ const validateEmailJSKeys = (emailjsConfig) => {
     const errors = {};
 
     const publicKey = emailjsConfig.public_key?.trim();
+    const private_key = emailjsConfig.private_key?.trim();
     const serviceKey = emailjsConfig.service_key?.trim();
     const templateKey = emailjsConfig.template_key?.trim();
 
@@ -12,6 +13,15 @@ const validateEmailJSKeys = (emailjsConfig) => {
         errors.public_key = "Public key appears to be invalid";
     } else if (!/^[a-zA-Z0-9_-]+$/.test(publicKey)) {
         errors.public_key = "Public key contains invalid characters";
+    }
+
+    // Public Key validation
+    if (!private_key) {
+        errors.private_key = "Public key is required";
+    } else if (private_key.length < 10 || private_key.length > 30) {
+        errors.private_key = "Public key appears to be invalid";
+    } else if (!/^[a-zA-Z0-9_-]+$/.test(private_key)) {
+        errors.private_key = "Public key contains invalid characters";
     }
 
     // Service Key validation

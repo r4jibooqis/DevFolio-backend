@@ -9,7 +9,7 @@ router.get('/', async (req, res) => {
     try {
         const { data, error } = await req.supabase
             .from('emailjs_keys')
-            .select('public_key,service_key,template_key')
+            .select('public_key,private_key,service_key,template_key')
             .eq('user_auth_id', userAuthId)
             .single();
 
@@ -29,13 +29,11 @@ router.patch('/', async (req, res) => {
     const username = req.user.username;
     const userAuthId = req.user.userAuthId;
 
-    const { public_key, service_key, template_key } = req.body;
-
-    console.log(public_key, service_key, template_key)
+    const { public_key, service_key, private_key, template_key } = req.body;
 
     const { validateEmailJSKeys } = require('../lib/emailjsValidation')
 
-    const emailJsValidate = validateEmailJSKeys({ public_key, service_key, template_key })
+    const emailJsValidate = validateEmailJSKeys({ public_key, private_key, service_key, template_key })
 
     if (!emailJsValidate.isValid) {
         return res.status(400).json(emailJsValidate.errors);
@@ -46,6 +44,7 @@ router.patch('/', async (req, res) => {
             user_auth_id: userAuthId,
             username: username,
             public_key,
+            private_key,
             service_key,
             template_key
         }

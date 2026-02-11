@@ -12,7 +12,7 @@ router.get('/:username', async (req, res) => {
     try {
         const { data, error } = await req.supabase
             .from('user_info')
-            .select('display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url,contact_email')
+            .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url,contact_email')
             .eq('username', username)
             .maybeSingle()
 
