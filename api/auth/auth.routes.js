@@ -1,77 +1,10 @@
+const { createClient } = require('@supabase/supabase-js');
 const express = require('express')
 const router = express.Router();
 
 // validation function
-const { isValidEmail, validatePassword } = require('../lib/validation.js');
+const { validateEmail, validateUsername, isValidEmail, validatePassword } = require('../lib/validation.js');
 
-router.post('/login', async (req, res) => {
-    console.log('POST login user')
-    try {
-        const { email, password } = req.body
-        const remember_me = req.body.remember_me === 'true'
-
-        // Input validation
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Email and password are required"
-            });
-        }
-
-        // email validation
-        if (!isValidEmail(email)) {
-            return res.status(400).json({
-                success: false,
-                message: "Enter a valid email"
-            });
-        }
-
-        // check user login
-        const { data, error } = await req.supabase.auth.signInWithPassword({
-            email,
-            password
-        })
-
-        // login error 
-        if (error) {
-            console.error('Login error:', error.message);
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password"
-            });
-        }
-
-        // set tokens to cookies
-        res.cookie("access_token", data.session.access_token, {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: false,
-            maxAge: remember_me ? 7 * 24 * 60 * 60 * 1000 : undefined
-        });
-
-        res.cookie("refresh_token", data.session.refresh_token, {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: false,
-            maxAge: 7 * 24 * 60 * 60 * 1000 // refresh tokens should be long-lived
-        });
-
-        // login successful
-        return res.json({
-            success: true,
-            message: "Login successful",
-            user: data.user
-        });
-
-    } catch (error) {
-        console.error('Login failed:', error);
-        res.status(500).json({
-            success: false,
-            message: "An error occurred during login",
-        });
-    }
-
-})
 
 router.get('/me', async (req, res) => {
     console.log('GET current user');
@@ -127,6 +60,169 @@ router.get('/me', async (req, res) => {
     }
 });
 
+router.post('/login', async (req, res) => {
+    console.log('POST login user')
+    try {
+        const { email, password } = req.body
+        const remember_me = req.body.remember_me === 'true'
+
+        // Input validation
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required"
+            });
+        }
+
+        // email validation
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter a valid email"
+            });
+        }
+
+        // check user login
+        const { data, error } = await req.supabase.auth.signInWithPassword({
+            email,
+            password
+        })
+
+        // login error 
+        if (error) {
+            console.error('Login error:', error.message);
+            return res.status(401).json({
+                success: false,
+                message: error.message || "Invalid email or password"
+            });
+        }
+
+        // set tokens to cookies
+        res.cookie("access_token", data.session.access_token, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: false,
+            maxAge: remember_me ? 7 * 24 * 60 * 60 * 1000 : undefined
+        });
+
+        res.cookie("refresh_token", data.session.refresh_token, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: false,
+            maxAge: 7 * 24 * 60 * 60 * 1000 // refresh tokens should be long-lived
+        });
+
+        // login successful
+        return res.json({
+            success: true,
+            message: "Login successful",
+            user: data.user
+        });
+
+    } catch (error) {
+        console.error('Login failed:', error);
+        res.status(500).json({
+            success: false,
+            message: "An error occurred during login",
+        });
+    }
+
+})
+
+
+router.post('/signup', async (req, res) => {
+    console.log('POST signup user')
+    try {
+        const { username, email, password } = req.body
+        const remember_me = req.body.remember_me === 'true'
+
+
+        // Input validation
+        if (!username || !email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Username, Email and password are required"
+            });
+        }
+
+        // Individual field validation
+        const usernameError = validateUsername(username);
+        if (usernameError) {
+            return res.status(400).json({
+                success: false,
+                message: usernameError,
+                field: "username"
+            });
+        }
+
+        const emailError = validateEmail(email);
+        if (emailError) {
+            return res.status(400).json({
+                success: false,
+                message: emailError,
+                field: "email"
+            });
+        }
+
+        const passwordError = validatePassword(password);
+        if (passwordError) {
+            return res.status(400).json({
+                success: false,
+                message: passwordError,
+                field: "password"
+            });
+        }
+
+        // Check if user already exists
+        const { data: existingUsername, error: checkError } = await req.supabase
+            .from('user_info')
+            .select('username')
+            .eq('username', username)
+            .single();
+
+        if (existingUsername) {
+            if (existingUsername.username === username) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Username already taken",
+                    field: "username"
+                });
+            }
+        }
+
+        // Create user in Supabase Auth
+        const { data: authData, error: authError } = await req.supabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    username: username.trim()
+                }
+            }
+        });
+
+        if (authError) {
+            console.error('Signup error happen:', authError.message);
+            return res.status(400).json({
+                success: false,
+                message: authError.message || "Failed to create account"
+            });
+        }
+
+        // Signup successful
+        return res.status(201).json({
+            success: true,
+            message: "Account created successfully",
+        });
+
+    } catch (error) {
+        console.error('Signup failed:', error);
+        res.status(500).json({
+            success: false,
+            message: "An error occurred during signup"
+        });
+    }
+})
 
 router.post('/logout', async (req, res) => {
     console.log('POST logout user')
