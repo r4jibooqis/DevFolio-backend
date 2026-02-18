@@ -6,7 +6,6 @@ const upload = multer({
         fileSize: 5 * 1024 * 1024
     },
     fileFilter: (req, file, cb) => {
-        console.log(file)
         if (!file.mimetype.startsWith('image/') && !file.mimetype.startsWith('application/pdf')) {
             return cb(new Error('only image files are allowed!'), false)
         }

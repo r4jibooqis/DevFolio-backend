@@ -83,7 +83,7 @@ router.patch('/', auth, upload.single("image"), async (req, res) => {
 
         let imageUrl = projectData.image
         if (req.file) {
-            imageUrl = await uploadImageSB(req.supabase, req.file, req.user.id, projectData.delete_image)
+            imageUrl = await uploadFileSupabase(req.supabase, req.file, req.user.id, projectData.delete_image)
         }
 
         const newProjectData = {
