@@ -134,8 +134,6 @@ router.post('/signup', async (req, res) => {
     console.log('POST signup user')
     try {
         const { username, email, password } = req.body
-        const remember_me = req.body.remember_me === 'true'
-
 
         // Input validation
         if (!username || !email || !password) {
@@ -202,7 +200,6 @@ router.post('/signup', async (req, res) => {
         });
 
         if (authError) {
-            console.error('Signup error happen:', authError.message);
             return res.status(400).json({
                 success: false,
                 message: authError.message || "Failed to create account"
@@ -212,7 +209,7 @@ router.post('/signup', async (req, res) => {
         // Signup successful
         return res.status(201).json({
             success: true,
-            message: "Account created successfully",
+            message: "Account created. Check your email to confirm."
         });
 
     } catch (error) {

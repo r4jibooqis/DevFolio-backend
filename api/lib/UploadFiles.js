@@ -17,10 +17,10 @@ const uploadFileSupabase = async (supabase, file, userId, oldFilename) => {
     try {
         // delete old pdf if exist
         if (oldFilename) {
-            const pdfName = oldFilename.split('https://vbbtuvpmjvspxbqeupkm.supabase.co/storage/v1/object/public/portfolio_bucket/')[1]
+            const fileName = oldFilename.split('https://vbbtuvpmjvspxbqeupkm.supabase.co/storage/v1/object/public/portfolio_bucket/')[1]
             const { data, error } = await supabase.storage
                 .from('portfolio_bucket')
-                .remove([pdfName.trim()]);
+                .remove([fileName.trim()]);
             if (error) {
                 throw Error({ message: 'Failed to delete', error: error })
             }

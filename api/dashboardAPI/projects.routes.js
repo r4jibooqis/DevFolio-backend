@@ -4,26 +4,6 @@ const router = express.Router({ mergeParams: true });
 // authentication middlware
 const auth = require('../middlewares/auth.middleware')
 
-// GET all projects data for public
-router.get('/:username', async (req, res) => {
-    console.log('GET projects data')
-    const username = req.params.username;
-    try {
-        const { data: projectsData, error: projectsError } = await req.supabase
-            .from('user_info')
-            .select(`projects(
-                id,title,description,image,github_link,demo_link,tech_stack
-            )`)
-            .eq('username', username)
-            .maybeSingle();
-        if (projectsError) {
-            throw new Error(projectsError)
-        }
-        res.json(projectsData.projects)
-    } catch (error) {
-        throw error
-    }
-})
 
 // GET all projects data for admin
 router.get('/', auth, async (req, res) => {

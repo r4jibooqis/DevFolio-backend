@@ -4,31 +4,6 @@ const router = express.Router({ mergeParams: true });
 // authentication middlware
 const auth = require('../middlewares/auth.middleware')
 
-// GET user information data for public
-router.get('/:username', async (req, res) => {
-    console.log('GET user Info data')
-    const username = req.params.username;
-
-    try {
-        const { data, error } = await req.supabase
-            .from('user_info')
-            .select('username,display_name,job_title,bio,image_url,github_url,linkedln_url,twitter_url,phone_number,address,cv_url,contact_email')
-            .eq('username', username)
-            .maybeSingle()
-
-        if (error) {
-            console.log(error)
-            throw new Error(error)
-        }
-
-        const userData = data
-
-        res.status(200).json(userData)
-    } catch (error) {
-        throw error
-    }
-})
-
 // GET user information data for admin
 router.get('/', auth, async (req, res) => {
     console.log('GET user Info data')
@@ -66,6 +41,8 @@ router.patch('/', auth, upload.fields([
     try {
         const userData = req.body;
         const userId = req.user.id;
+
+        console.log(userData)
 
         //uploaded files
         const imageFile = req.files['image']?.[0];
@@ -109,6 +86,7 @@ router.patch('/', auth, upload.fields([
 
         res.json(data)
     } catch (error) {
+        console.log(error)
         res.status(500).json({ error: error.message });
     }
 })
