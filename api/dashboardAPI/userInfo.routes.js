@@ -42,8 +42,6 @@ router.patch('/', auth, upload.fields([
         const userData = req.body;
         const userId = req.user.id;
 
-        console.log(userData)
-
         //uploaded files
         const imageFile = req.files['image']?.[0];
         const pdfFile = req.files['pdf']?.[0];

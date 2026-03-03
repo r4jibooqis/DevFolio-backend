@@ -16,8 +16,9 @@ const upload = multer({
 const uploadFileSupabase = async (supabase, file, userId, oldFilename) => {
     try {
         // delete old pdf if exist
-        if (oldFilename) {
-            const fileName = oldFilename.split(process.env.SUPABASE_STORAGE_URL)[1]
+        const storageURL = process.env.SUPABASE_STORAGE_URL;
+        if (oldFilename && oldFilename != 'null' && oldFilename != null) {
+            const fileName = oldFilename.split(storageURL)[1]
             const { data, error } = await supabase.storage
                 .from('portfolio_bucket')
                 .remove([fileName.trim()]);

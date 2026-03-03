@@ -5,6 +5,7 @@ const router = express.Router();
 // validation function
 const { validateEmail, validateUsername, isValidEmail, validatePassword } = require('../lib/validation.js');
 
+const isProduction = process.env.NODE_ENV === 'production';
 
 router.get('/me', async (req, res) => {
     console.log('GET current user');
@@ -36,13 +37,13 @@ router.get('/me', async (req, res) => {
             res.cookie("access_token", refreshData.session.access_token, {
                 httpOnly: true,
                 sameSite: "lax",
-                secure: false
+                secure: isProduction, // true in production, false in development
             });
 
             res.cookie("refresh_token", refreshData.session.refresh_token, {
                 httpOnly: true,
                 sameSite: "lax",
-                secure: false
+                secure: isProduction, // true in production, false in development
             });
 
             // Retry user fetch
@@ -101,14 +102,14 @@ router.post('/login', async (req, res) => {
         res.cookie("access_token", data.session.access_token, {
             httpOnly: true,
             sameSite: "lax",
-            secure: false,
+            secure: isProduction, // true in production, false in development
             maxAge: remember_me ? 7 * 24 * 60 * 60 * 1000 : undefined
         });
 
         res.cookie("refresh_token", data.session.refresh_token, {
             httpOnly: true,
             sameSite: "lax",
-            secure: false,
+            secure: isProduction, // true in production, false in development
             maxAge: 7 * 24 * 60 * 60 * 1000 // refresh tokens should be long-lived
         });
 
@@ -234,13 +235,13 @@ router.post('/logout', async (req, res) => {
         res.clearCookie('access_token', {
             httpOnly: true,
             sameSite: 'lax',
-            secure: false
+            secure: isProduction, // true in production, false in development
         });
 
         res.clearCookie('refresh_token', {
             httpOnly: true,
             sameSite: 'lax',
-            secure: false
+            secure: isProduction, // true in production, false in development
         });
 
         return res.json({ success: true, message: "Logged out successfully" });
