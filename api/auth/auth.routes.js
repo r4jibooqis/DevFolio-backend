@@ -36,13 +36,13 @@ router.get('/me', async (req, res) => {
             //  Save new tokens
             res.cookie("access_token", refreshData.session.access_token, {
                 httpOnly: true,
-                sameSite: "lax",
+                sameSite: "none",
                 secure: isProduction, // true in production, false in development
             });
 
             res.cookie("refresh_token", refreshData.session.refresh_token, {
                 httpOnly: true,
-                sameSite: "lax",
+                sameSite: "none",
                 secure: isProduction, // true in production, false in development
             });
 
@@ -101,14 +101,14 @@ router.post('/login', async (req, res) => {
         // set tokens to cookies
         res.cookie("access_token", data.session.access_token, {
             httpOnly: true,
-            sameSite: "lax",
+            sameSite: "none",
             secure: isProduction, // true in production, false in development
             maxAge: remember_me ? 7 * 24 * 60 * 60 * 1000 : undefined
         });
 
         res.cookie("refresh_token", data.session.refresh_token, {
             httpOnly: true,
-            sameSite: "lax",
+            sameSite: "none",
             secure: isProduction, // true in production, false in development
             maxAge: 7 * 24 * 60 * 60 * 1000 // refresh tokens should be long-lived
         });
@@ -234,13 +234,13 @@ router.post('/logout', async (req, res) => {
         // Clear the cookie
         res.clearCookie('access_token', {
             httpOnly: true,
-            sameSite: 'lax',
+            sameSite: "none",
             secure: isProduction, // true in production, false in development
         });
 
         res.clearCookie('refresh_token', {
             httpOnly: true,
-            sameSite: 'lax',
+            sameSite: "none",
             secure: isProduction, // true in production, false in development
         });
 
