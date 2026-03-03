@@ -106,15 +106,11 @@ router.delete('/', auth, async (req, res) => {
             .eq('user_id', userId)
             .select("*").single()
 
-        // remove image from db
-        const oldFilename = data.image.split('https://vbbtuvpmjvspxbqeupkm.supabase.co/storage/v1/object/public/portfolio_bucket/')[1]
-        const { error: removeError } = await req.supabase.storage
-            .from('portfolio_bucket')
-            .remove([oldFilename]);
+        await uploadFileSupabase(req.supabase, null, req.user.id, data.image);
 
-        if (error || removeError) {
-            console.log(error || removeError)
-            throw new Error(error || removeError)
+        if (error) {
+            console.log(error)
+            throw new Error(error)
         }
         res.json(data)
     } catch (error) {

@@ -1,12 +1,13 @@
 const express = require('express')
 const router = express.Router();
 const { google } = require('googleapis')
+const frontend_url = process.env.FRONTEND_URL;
 
 function createOAuthClient() {
     return new google.auth.OAuth2(
         process.env.GOOGLE_CLIENT_ID,
         process.env.GOOGLE_CLIENT_SECRET,
-        'http://localhost:5000/api/auth/google/callback'
+        `${process.env.BACKEND_URL}/api/auth/google/callback`
     )
 }
 
@@ -48,7 +49,7 @@ router.get('/callback', async (req, res) => {
             throw new Error(error)
         }
 
-        res.redirect('http://localhost:5173/admin/contact');
+        res.redirect(`${frontend_url}/admin/contact`);
     } catch (error) {
         res.status(403).json({ message: 'callback error', error: error })
     }
