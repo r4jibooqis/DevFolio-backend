@@ -86,7 +86,7 @@ server is running!
 
 ```text
 DevFolio-backend/
-+-- api/
++-- routes/
 |   +-- auth/
 |   +-- dashboardAPI/
 |   +-- lib/
@@ -102,5 +102,5 @@ DevFolio-backend/
 
 - CORS is configured with `FRONTEND_URL`.
 - Supabase is attached to each request as `req.supabase`.
-- Protected routes use the auth middleware in `api/middlewares/auth.middleware.js`.
+- Protected routes use the auth middleware in `routes/middlewares/auth.middleware.js`.
 - Uploaded public assets are served from the `public` folder.

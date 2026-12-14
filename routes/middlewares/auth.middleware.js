@@ -1,22 +1,5 @@
 // auth.middleware.js
-const { createClient } = require('@supabase/supabase-js');
-
-const getSupabaseClient = (accessToken) => {
-    return createClient(
-        process.env.SUPABASE_URL,
-        process.env.SUPABASE_ANON_KEY,
-        accessToken ? {
-            global: { headers: { Authorization: `Bearer ${accessToken}` } }
-        } : undefined
-    );
-};
-
-const getSupabaseAdmin = () => {
-    return createClient(
-        process.env.SUPABASE_URL,
-        process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
-};
+const { createUserClient, createAdminClient } = require('../lib/supabaseClient');
 
 const auth = async (req, res, next) => {
     try {
@@ -26,8 +9,8 @@ const auth = async (req, res, next) => {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const supabase = getSupabaseClient(accessToken);
-        const { data, error } = await supabase.auth.getUser();
+        const supabase = createUserClient(accessToken);
+        const { data, error } = await supabase.auth.getUser(accessToken);
 
         if (error || !data?.user) {
             return res.status(401).json({ message: 'Invalid access token' });
@@ -57,7 +40,7 @@ const auth = async (req, res, next) => {
         req.supabase = supabase;
 
         // supabase Admin
-        req.supabaseAdmin = getSupabaseAdmin();
+        req.supabaseAdmin = createAdminClient();
 
         next();
     } catch (err) {
