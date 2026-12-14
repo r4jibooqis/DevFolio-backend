@@ -1,9 +1,9 @@
-const { createClient } = require('@supabase/supabase-js');
 const express = require('express')
 const router = express.Router();
 
 // validation function
 const { validateEmail, validateUsername, isValidEmail, validatePassword } = require('../lib/validation.js');
+const { createAdminClient } = require('../lib/supabaseClient');
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -227,8 +227,10 @@ router.post('/logout', async (req, res) => {
     try {
         const token = req.cookies?.access_token;
 
+        // End the session that belongs to this token (this device only)
         if (token) {
-            await req.supabase.auth.signOut({ token });
+            const { error } = await createAdminClient().auth.admin.signOut(token, 'local');
+            if (error) console.error('Supabase signOut error:', error.message);
         }
 
         // Clear the cookie

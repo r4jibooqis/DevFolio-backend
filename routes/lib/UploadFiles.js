@@ -2,8 +2,10 @@ const multer = require('multer')
 
 const upload = multer({
     storage: multer.memoryStorage(),
+    // Vercel rejects request bodies over 4.5 MB.
+    // Profile updates can send an image and a PDF together, so 2 MB each.
     limits: {
-        fileSize: 5 * 1024 * 1024
+        fileSize: 2 * 1024 * 1024
     },
     fileFilter: (req, file, cb) => {
         if (!file.mimetype.startsWith('image/') && !file.mimetype.startsWith('application/pdf')) {
